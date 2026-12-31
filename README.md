@@ -662,9 +662,58 @@ on borders, gaps, and padding follows the same relative layout position when
 possible. Each live window also keeps the cursor on the same vertical screen
 row when the new content permits it.
 
+## Browse variable-height tiles
+
+Use `(require 'textui-tiles)` for a **read-only collection** of static
+text layouts. Run a disposable example with:
+
+```sh
+emacs -Q -L . -L examples -l textui-kanban -f textui-kanban
+```
+
+Use arrows, `h j k l`, the wheel or a click. In the example, `m` moves
+a card to the next lane and `q` quits. Try `(textui-kanban 10000 10)`
+for ten columns. Only the example knows about cards or workflow state.
+
+In a fresh non-file buffer enable `textui-tiles-mode` or a derived mode.
+Pass a sequence of columns to `textui-tiles-set-columns`:
+
+```elisp
+(textui-tiles-set-columns
+ (list (list :header '(:type :text :value "Inbox")
+             :count 10000
+             :item (lambda (index)
+                     (cons index
+                           (list :type :text :wrap 'greedy :align 'left
+                                 :value (format "Item %d" index)))))))
+```
+
+- Each provider takes a zero-based index and returns `(ID . ELEMENT)`.
+  Use stable, unique, non-nil IDs and **immutable**, static `:text`,
+  `:flex` or `:grid` trees. Headers are static layouts too. Providers
+  may be called again and for a look-ahead item; use cached data, not I/O.
+  Native widgets, nested refresh regions and image leaves are not supported.
+- The narrowest visible window determines the column budget. Set
+  `textui-tiles-min-width` locally to change it (default 24). Each column
+  has its own vertical offset. Layout work is bounded by visible columns
+  and viewport height; one very tall item may overflow. GUI height correction
+  accounts for tall fallback glyphs. No extra window or timer is required.
+- Use `textui-tiles-selected` for the focused ID, `textui-tiles-location`
+  for its zero-based column/row pair, and `textui-tiles-goto` to select.
+  `textui-tiles-bounds` reports cell coordinates and per-line buffer spans;
+  `textui-tiles-hit-test` takes a buffer position, not screen pixels.
+  Padding belongs to a tile, inter-tile gaps do not.
+- Use `textui-tiles-refresh` after updating a provider, or supply new
+  columns and optional column/row indices to `textui-tiles-set-columns`.
+  Within the viewport focus moves only update overlays. Unchanged visible
+  layouts survive a redraw; composition replaces changed **whole lines**,
+  not arbitrary rectangles. After direct font or face changes call
+  `textui-invalidate-text-layout-cache` before refreshing.
+
 ## Known boundaries
 
-- TextUI allocates width, not height.
+- Core flex/grid layouts allocate width, not height. The optional tiles
+  browser bounds a collection using the window height.
 - One TextUI interface is one stable buffer. Your package may arrange several
   buffers with normal Emacs windows, but TextUI does not own that application
   shell.
@@ -804,6 +853,7 @@ TextUI checks itself against.
 
 ```sh
 emacs -Q --batch -L . -L examples -L test \
+  -l test/textui-tiles-test.el \
   -l test/textui-layout-test.el \
   -l test/textui-test.el \
   -l test/textui-keyed-region-test.el \
