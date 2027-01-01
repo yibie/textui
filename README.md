@@ -710,6 +710,30 @@ Pass a sequence of columns to `textui-tiles-set-columns`:
   not arbitrary rectangles. After direct font or face changes call
   `textui-invalidate-text-layout-cache` before refreshing.
 
+## Lay out a timeline or a keyboard grid
+
+`(require 'textui-planner)` adds data-independent helpers for a read-only
+buffer. The caller owns the dates, item identities, selection and edits.
+
+```elisp
+(textui-planner-pack '((9 11 write) (10 12 call) (11 12 walk)) 2)
+;; => (((9 11 0 write) (10 12 1 call) (11 12 0 walk)))
+```
+
+Each input is `(start end item)` in your units. The result's car contains
+`(start end lane item)` placements. Its cdr holds any unplaced inputs.
+Ends are exclusive: adjacent blocks can reuse a lane. Use this for
+vertical time slots or horizontal spans across columns.
+
+In a buffer with `truncate-lines`, insert `(textui-planner-cell label width x)`
+for adjacent cells or `(textui-planner-row label width)` for a whole line.
+Cells fit the GUI's pixel budget or terminal display columns. A row skips
+measurement because no sibling follows. Attach application properties
+after fitting. `textui-planner-page` calls a painter only for the visible
+slice of a vector. After painting, cache `(textui-planner-nodes)`; its
+`(x y width position)` entries drive `textui-planner-neighbor` and
+`textui-planner-region` without another layout or model query.
+
 ## Known boundaries
 
 - Core flex/grid layouts allocate width, not height. The optional tiles
@@ -854,6 +878,7 @@ TextUI checks itself against.
 ```sh
 emacs -Q --batch -L . -L examples -L test \
   -l test/textui-tiles-test.el \
+  -l test/textui-planner-test.el \
   -l test/textui-layout-test.el \
   -l test/textui-test.el \
   -l test/textui-keyed-region-test.el \

@@ -5,6 +5,8 @@ calendar date.
 
 ## Unreleased
 
+- Add optional planner primitives for bounded interval lanes, paged rows,
+  mixed-width grid cells, directional movement and rectangle selection.
 - Add an optional retained tile browser for static layouts, with bounded
   columns, whole-item selection, hit testing and a synthetic Kanban example.
 - Skip per-character source attribution on paragraph layout cache hits.
