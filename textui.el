@@ -923,16 +923,13 @@ owner must change it whenever the text or any metric-affecting property changes.
     (string width &optional strategy block-key alignment)
   "Return STRING wrapped for WIDTH cells using STRATEGY and BLOCK-KEY.
 BLOCK-KEY, when non-nil, is a caller-owned identity for the complete attributed
-source.  The effective WIDTH remains part of the key, so recurring allocations
+source.  ALIGNMENT selects justification or a ragged alignment.  The
+effective WIDTH remains part of the key, so recurring allocations
 reuse their own plans independently of the outer container width."
-  (let ((attributed (copy-sequence string))
-        (pixel-width (textui--text-pixel-width width))
+  (let ((pixel-width (textui--text-pixel-width width))
         (cache-enabled (> textui-text-layout-cache-size 0))
         cache key cached
         lines)
-    (dotimes (offset (length attributed))
-      (put-text-property offset (1+ offset)
-                         'textui--text-source-offset offset attributed))
     (when cache-enabled
       (setq cache
             (or textui--text-layout-cache
@@ -947,16 +944,20 @@ reuse their own plans independently of the outer container width."
                    'textui--cache-miss))
     (if (not (eq cached 'textui--cache-miss))
         (textui--copy-text-lines cached)
-      (dolist (range (textui--text-hard-line-ranges string))
-        (let ((start (car range))
-              (end (cdr range)))
-          (setq lines
-                (append
-                 lines
-                 (textui--text-plan-lines
-                  (substring string start end)
-                  (substring attributed start end)
-                  pixel-width strategy alignment)))))
+      (let ((attributed (copy-sequence string)))
+        (dotimes (offset (length attributed))
+          (put-text-property offset (1+ offset)
+                             'textui--text-source-offset offset attributed))
+        (dolist (range (textui--text-hard-line-ranges string))
+          (let ((start (car range))
+                (end (cdr range)))
+            (setq lines
+                  (append
+                   lines
+                   (textui--text-plan-lines
+                    (substring string start end)
+                    (substring attributed start end)
+                    pixel-width strategy alignment))))))
       (when cache-enabled
         (when (>= (hash-table-count cache) textui-text-layout-cache-size)
           (clrhash cache))

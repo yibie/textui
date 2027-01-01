@@ -3,6 +3,14 @@
 This file records user-visible changes to TextUI. Dates use the release tag's
 calendar date.
 
+## Unreleased
+
+- Add optional planner primitives for bounded interval lanes, paged rows,
+  mixed-width grid cells, directional movement and rectangle selection.
+- Add an optional retained tile browser for static layouts, with bounded
+  columns, whole-item selection, hit testing and a synthetic Kanban example.
+- Skip per-character source attribution on paragraph layout cache hits.
+
 ## [0.9.0] - 2026-10-25
 
 ### Added
